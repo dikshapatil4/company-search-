@@ -1,0 +1,359 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company search</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#faf6ea;--paper:#fffdf7;--ink:#172826;--soft:#556865;--line:#dbe4e1;--accent:#1d6257;--band:#174a43;--warn:#85540c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif}
+.wrap{max-width:56rem;margin:auto;padding:0 1.1rem}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;line-height:1.25;overflow-wrap:anywhere}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);margin:0 0 .3rem}h2{font-size:1.25rem;margin:0}p{margin:.4rem 0}
+.soft{color:var(--soft)}a{color:var(--accent);font-weight:600}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:60px}
+.band{background:var(--band);color:#fff;padding:2.4rem 0 1.6rem}
+input,select,button{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:.4rem .8rem}
+button{cursor:pointer;color:var(--accent);font-weight:600}
+:focus-visible{outline:3px solid #e0a84e;outline-offset:2px}
+#q{width:100%;font-size:1.15rem;min-height:58px;margin-top:1rem}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,14rem));gap:.7rem;margin:.7rem 0}
+select{width:100%}
+#examples{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#examples button{background:transparent;color:#fff;border-color:#ffffff66;font-weight:400;overflow-wrap:anywhere}
+main{padding-top:1rem;min-height:14rem}
+#list{list-style:none;margin:.8rem 0;padding:0;display:grid;gap:.8rem}
+li,#help{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:1.2rem;overflow-wrap:anywhere;min-width:0}
+.head{display:flex;gap:.8rem;justify-content:space-between;align-items:start}.head h2{min-width:0}
+.status{font-weight:600}.head .status{flex:none;font-size:.9rem;border:1px solid;border-radius:4px;padding:0 .6rem}
+.Active{color:var(--accent)}.other{color:var(--warn)}
+mark{background:color-mix(in srgb,var(--accent) 18%,transparent);color:inherit}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem 1rem;margin:.9rem 0}
+dt{font-size:.85rem;color:var(--soft)}dd{margin:0;font-weight:600}
+.number{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;border-top:1px solid var(--line);padding-top:.8rem;font-variant-numeric:tabular-nums}
+footer{padding-top:1.5rem;padding-bottom:2rem}
+.searchbar{display:flex;gap:.6rem;margin-top:1rem}
+.searchbar #q{flex:1;min-width:0;margin:0}
+.searchbar button{background:var(--bg);color:var(--band);padding:0 1.4rem}
+[hidden]{display:none!important}
+#data{padding-top:1rem}.table{overflow:auto;max-height:65vh;background:var(--paper);border:1px solid var(--line);border-radius:10px;margin:.8rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{text-align:left;padding:.55rem .8rem;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:#dcebe4}
+#form{position:relative}
+#suggest{position:absolute;z-index:3;top:calc(100% + 4px);left:0;right:0;margin:0;padding:.3rem;list-style:none;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px #174a4326;max-height:min(20rem,45vh);overflow-y:auto}
+#suggest [role=option]{padding:.55rem .8rem;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
+#suggest [role=option]:hover,#suggest [aria-selected=true]{background:#dcebe4}
+#suggest small{display:block;color:var(--soft)}
+
+#splash{position:fixed;inset:0;z-index:5;display:grid;place-content:center;text-align:center;padding:1.5rem;background:var(--band);color:#fff;transition:opacity .5s,visibility .5s}
+#splash h1{animation:pop .8s ease both}#splash.gone{opacity:0;visibility:hidden}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+#home{text-align:center;padding-top:3rem;padding-bottom:3rem}#home .searchbar{max-width:38rem;margin:1.5rem auto}
+#home .searchbar button{background:var(--band);color:#fff}
+.searchbar #q{border-color:var(--band)}
+#results{padding-top:1rem}.filters{grid-template-columns:repeat(2,minmax(0,14rem))}
+#list{display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;margin:.8rem 0;padding:0 0 .8rem}
+#list li{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column}
+#list dl{grid-template-columns:1fr 1fr}.number{margin-top:auto}
+#list{--card:min(76vw,22rem);position:relative;border:0;background:none;scrollbar-width:none;padding:1rem calc(50% - var(--card)/2)}
+#list li{flex:0 0 var(--card);scroll-snap-align:center;border-radius:24px;background:#dcebe4;transform:scale(.86);opacity:.55;transition:transform .35s,opacity .35s;animation:rise .5s backwards}
+#list li:nth-child(3n+2){background:#f6e3d3}#list li:nth-child(3n){background:#e3e6f4}
+#list li.on{transform:none;opacity:1;box-shadow:0 14px 30px #174a4326}
+@keyframes rise{from{opacity:0;translate:0 40px}}
+#tabs{display:flex;gap:1.4rem;overflow-x:auto;scrollbar-width:none;position:relative;padding:0 45%;margin-bottom:.8rem}
+#tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--soft);font-weight:400;padding:.2rem 0}
+#tabs button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.nav{display:flex;justify-content:center;align-items:center;gap:1rem}
+button:disabled{opacity:.35;cursor:default}
+@media(prefers-reduced-motion:reduce){#list li{animation:none;transition:none}#list{scroll-behavior:auto}#splash,#splash h1{animation:none;transition:none}}
+#suggest li{border:0;box-shadow:none}
+.searchbar button{background:var(--band)!important;color:#fff!important}
+.filters{grid-template-columns:repeat(auto-fit,minmax(9rem,14rem))}
+.group{margin:1.4rem 0}.grouphead{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.row{list-style:none;margin:.6rem 0;padding:0 0 .6rem;display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth}
+.row li{flex:0 0 min(82vw,20rem);scroll-snap-align:start;display:flex;flex-direction:column}
+#menu{position:relative}#menu summary{cursor:pointer;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:6px;padding:.5rem 1rem}
+#menu div{position:absolute;right:0;top:calc(100% + 6px);z-index:4;width:max-content;max-width:85vw;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 28px #174a4326}
+#menu a{display:block;padding:.75rem 1rem}#menu a:hover{background:#dcebe4}
+#mic{padding:0 .8rem}#mic[aria-pressed=true]{background:#f6e3d3;color:var(--warn)}
+#voiceMsg{text-align:center}#voiceMsg:empty{display:none}
+dialog{max-width:min(32rem,92vw);border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:1.4rem}
+dialog::backdrop{background:#17282699}dialog li{background:none;border:0;padding:.25rem 0;box-shadow:none}dialog ul{padding-left:1.2rem}
+#menu div button{display:block;width:100%;text-align:left;border:0;background:none;padding:.75rem 1rem}
+.tools{display:flex;gap:.6rem;align-items:center}#lang{width:auto}
+#mic,#menu summary{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+#menu summary{padding:0;list-style:none}#menu summary::-webkit-details-marker{display:none}
+</style></head><body>
+<div id="splash"><h1>Welcome</h1><p>Let’s find your company.</p></div>
+<header><div class="wrap"><a href="#">Company search</a><span class="tools"><select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="ta">தமிழ்</option><option value="kn">ಕನ್ನಡ</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="bn">বাংলা</option></select>
+<details id="menu"><summary aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div>
+<a href="#data">View all companies</a>
+<a href="companies.csv" download="all-companies.csv">Download all companies (CSV)</a>
+<button id="openHelp" type="button">Help</button></div></details></span></div></header>
+<dialog id="guide" aria-labelledby="guideTitle">
+<h2 id="guideTitle">How to search</h2>
+<ul>
+<li>Type a current name, old name or company number. Small spelling mistakes are fine.</li>
+<li>Pick a suggestion, or press Enter to see every match.</li>
+<li>Where the microphone button appears, tap it and say the company name. Your browser may send the audio to its speech service.</li>
+<li>Narrow results by state or status, and choose how to group them.</li>
+<li>Nothing found? Try one word from the name, and set the filters to All.</li>
+</ul>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+<main class="wrap">
+<section id="home">
+<h1>Which company are you looking for?</h1>
+<p class="soft">Enter a current name, old name or company number, then press Enter.</p>
+</section>
+<form id="form" class="searchbar" role="search" onsubmit="return false">
+<input id="q" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false" type="search" maxlength="100" autocomplete="off" aria-label="Company name, old name or number" placeholder="Name or company number">
+<button id="mic" type="button" aria-label="Search by voice" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>
+<button type="submit">Search</button>
+<ul id="suggest" role="listbox" aria-label="Suggested companies" hidden></ul>
+</form>
+<p id="voiceMsg" class="soft" role="status"></p>
+<section id="results" hidden>
+<a href="#">Back to search</a>
+<div class="filters"><select id="state" aria-label="State"><option value="">All states</option></select>
+<select id="status" aria-label="Status"><option value="">All statuses</option></select>
+<select id="group" aria-label="Group results"><option value="state">Group by state</option><option value="status">Group by status</option><option value="year">Group by year</option><option value="none">No grouping</option></select></div>
+<p id="count" role="status"></p>
+<div id="help" hidden></div>
+<ol id="list" tabindex="0" aria-label="Matching companies"></ol>
+<div id="groups"></div>
+<div id="tabs"></div>
+<div class="nav"><button id="prev" type="button">Previous</button><span id="position" class="soft"></span><button id="next" type="button">Next</button></div>
+</section>
+<section id="data" hidden>
+<a href="#">Back to search</a>
+<h2>All companies</h2>
+<p id="loaded" class="soft" role="status">Loading companies…</p>
+<div class="table" tabindex="0"><table><thead><tr><th>Company name</th><th>Old name</th><th>Company number</th><th>State</th><th>Status</th><th>Incorporated</th><th>Paid-up capital</th></tr></thead><tbody id="rows"></tbody></table></div>
+<button id="moreRows" type="button" hidden>Show 50 more</button>
+</section>
+</main>
+<footer class="wrap soft">All companies listed here are made up. This is a demonstration, not an official register.</footer>
+<script src="search.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const button = (text, action) => { const b = el('button', text); b.type = 'button'; b.onclick = action; return b; };
+const date = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+function row({ company: c, matched, score }) {
+  const li = el('li'), dl = el('dl');
+  const head = el('div', '', 'head'), name = el('h2');
+  const typed = normalise($('q').value).split(' ').filter(w => w.length > 1);
+  for (const part of c.name.split(/(\s+)/)) {
+    const hit = typed.some(w => normalise(part).startsWith(w));
+    name.append(hit ? el('mark', part) : part);
+  }
+  head.append(name, el('span', c.status, 'status ' + (c.status === 'Active' ? 'Active' : 'other')));
+  li.append(head);
+  if (matched === 'old name') li.append(el('p', 'Found by its old name: ' + c.old_name));
+  else if (c.old_name) li.append(el('p', 'Previously ' + c.old_name, 'soft'));
+  const target = normalise(matched === 'old name' ? c.old_name : c.name).replace(/ /g, '');
+  if (matched === 'number' && score < 150) li.append(el('p', 'Close number match, please check', 'soft'));
+  else if (matched !== 'number' && score > 0 && !typed.every(w => target.includes(w))) li.append(el('p', 'Similar spelling, please check', 'soft'));
+  for (const [label, value] of [
+    ['State', c.state], ['Incorporated', date(c.incorporated)],
+    ['Paid-up capital', '₹' + Number(c.paid_up_capital_inr).toLocaleString('en-IN')]]) {
+    const box = el('div'); box.append(el('dt', label), el('dd', value)); dl.append(box);
+  }
+  const number = el('div', '', 'number');
+  const copy = button('Copy number', () => navigator.clipboard.writeText(c.company_number)
+    .then(() => copy.textContent = 'Copied', () => copy.textContent = 'Select the number to copy'));
+  number.append(el('span', c.company_number), copy);
+  li.append(dl, number);
+  return li;
+}
+let all = [];
+const STATES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'];
+const TERRITORIES = ['Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
+for (const [label, names] of [['States', STATES], ['Union territories', TERRITORIES]]) {
+  const group = el('optgroup'); group.label = label;
+  group.append(...names.map(n => new Option(n))); $('state').append(group);
+}
+
+// The address holds the search, so the browser's Back button works
+function go() {
+  const p = new URLSearchParams({ q: $('q').value.trim() });
+  for (const id of ['state', 'status']) if ($(id).value) p.set(id, $(id).value);
+  p.set('group', $('group').value);
+  location.hash = p;
+}
+let shown = 50;
+function table() {
+  if (!all.length) return;
+  $('rows').replaceChildren(...all.slice(0, shown).map(c => {
+    const tr = el('tr'), link = el('a', c.name), first = el('td');
+    link.href = '#' + new URLSearchParams({ q: c.company_number }); first.append(link);
+    tr.append(first, ...[c.old_name || 'None', c.company_number, c.state, c.status, date(c.incorporated),
+      '₹' + Number(c.paid_up_capital_inr).toLocaleString('en-IN')].map(v => el('td', v)));
+    return tr;
+  }));
+  $('loaded').textContent = 'Showing ' + Math.min(shown, all.length) + ' of ' + all.length + ' records from companies.csv';
+  $('moreRows').hidden = shown >= all.length;
+}
+$('moreRows').onclick = () => { shown += 50; table(); };
+function group(results) {
+  const by = $('group').value, groups = new Map();
+  $('groups').replaceChildren();
+  if (by === 'none' || !results.length) return;
+  for (const r of results) {
+    const key = by === 'year' ? r.company.incorporated.slice(0, 4) : r.company[by];
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  // Groups stay in the order of their best match, so the likeliest company is first
+  for (const [name, items] of groups) {
+    const box = el('section', '', 'group'), head = el('div', '', 'grouphead'), list = el('ul', '', 'row'), arrows = el('span');
+    const move = way => list.scrollBy({ left: way * list.clientWidth * 0.9 });
+    const back = button('‹', () => move(-1)), on = button('›', () => move(1));
+    back.setAttribute('aria-label', 'Previous in ' + name); on.setAttribute('aria-label', 'Next in ' + name);
+    list.append(...items.map(row)); arrows.append(back, ' ', on);
+    head.append(el('h2', name + ' (' + items.length + ')'), arrows); box.append(head, list); $('groups').append(box);
+    arrows.hidden = list.scrollWidth <= list.clientWidth;
+  }
+  $('list').replaceChildren(); $('tabs').replaceChildren();
+  $('list').hidden = $('tabs').hidden = true;
+}
+function show() {
+  const p = new URLSearchParams(location.hash.slice(1)), text = (p.get('q') || '').slice(0, 100);
+  const searching = p.has('q');
+  const browsing = location.hash === '#data';
+  $('home').hidden = searching || browsing; $('results').hidden = !searching;
+  $('data').hidden = !browsing; $('form').hidden = browsing;
+  if (browsing) { $('splash').classList.add('gone'); table(); }
+  $('q').value = text;
+  $('group').value = p.get('group') || 'state';
+  $('state').value = p.get('state') || ''; $('status').value = p.get('status') || '';
+  if (!searching) return;
+  $('splash').classList.add('gone');
+  if (!all.length) return $('count').textContent = 'Loading companies…';
+  const hint = typeof queryHint === 'function' ? queryHint(text) : '';
+  const results = hint ? [] : search(all, text, { state: $('state').value, status: $('status').value });
+  $('count').textContent = hint || results.length + (results.length === 1 ? ' company found' : ' companies found');
+  $('list').replaceChildren(...results.map(row));
+  $('list').hidden = $('tabs').hidden = !results.length;
+  $('tabs').replaceChildren(...results.map(({ company: c }, i) =>
+    button(c.name.replace(/( India)?( Private)? Limited$/, '') + ', ' + c.state, () => centre(i))));
+  $('list').scrollTo({ left: 0, behavior: 'instant' });
+  $('help').hidden = !!hint || results.length > 0;
+  $('help').replaceChildren(el('h2', 'No matching company'),
+    el('p', 'Check the spelling, try one word from the name, or choose All states and All statuses.'));
+  group(results);
+  position();
+}
+let active = 0;
+function position() {
+  const list = $('list'), cards = [...list.children];
+  document.querySelector('.nav').hidden = !cards.length;
+  if (!cards.length) return;
+  const middle = list.scrollLeft + list.clientWidth / 2;
+  const gap = card => Math.abs(card.offsetLeft + card.offsetWidth / 2 - middle);
+  active = cards.reduce((best, card, i) => gap(card) < gap(cards[best]) ? i : best, 0);
+  cards.forEach((card, i) => card.classList.toggle('on', i === active));
+  [...$('tabs').children].forEach((tab, i) => tab.classList.toggle('on', i === active));
+  const tab = $('tabs').children[active];
+  $('tabs').scrollTo({ left: tab.offsetLeft - ($('tabs').clientWidth - tab.offsetWidth) / 2 });
+  $('position').textContent = (active + 1) + ' of ' + cards.length;
+  $('prev').disabled = active === 0;
+  $('next').disabled = active === cards.length - 1;
+}
+function centre(i) {
+  const card = $('list').children[i];
+  if (card) $('list').scrollTo({ left: card.offsetLeft - ($('list').clientWidth - card.offsetWidth) / 2 });
+}
+$('prev').onclick = () => centre(active - 1);
+$('next').onclick = () => centre(active + 1);
+$('list').onscroll = position;
+window.onresize = position;
+$('openHelp').onclick = () => $('guide').showModal();
+
+// Voice search: the button appears only in browsers that support it
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Speech) {
+  const voice = new Speech(); voice.lang = 'en-IN';
+  let listening = false;
+  const state = on => { listening = on; $('mic').setAttribute('aria-pressed', on); };
+  $('mic').hidden = false;
+  $('mic').onclick = () => {
+    if (listening) return voice.stop();
+    close(); voice.start(); state(true);
+    $('voiceMsg').textContent = 'Listening… say the company name.';
+  };
+  voice.onresult = e => {
+    const heard = e.results[0][0].transcript.replace(/[.?!]+$/, '').trim();
+    if (!heard) return;
+    $('q').value = heard.slice(0, 100); $('voiceMsg').textContent = 'Heard “' + heard + '”'; go();
+  };
+  voice.onerror = e => $('voiceMsg').textContent = e.error === 'not-allowed'
+    ? 'Microphone access is blocked. Allow it in your browser, or type the name.'
+    : 'Could not hear a name. Please try again or type it.';
+  voice.onend = () => { state(false); if ($('voiceMsg').textContent.startsWith('Listening')) $('voiceMsg').textContent = ''; };
+}
+// Close the menu after a choice, an outside click or Escape
+document.addEventListener('click', e => { if (!e.target.closest('#menu summary')) $('menu').open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('menu').open = false; });
+// Suggestions: one row for each different name
+let picked = -1;
+function close() {
+  $('suggest').hidden = true; picked = -1;
+  $('q').setAttribute('aria-expanded', 'false'); $('q').removeAttribute('aria-activedescendant');
+}
+function choose(name) { $('q').value = name; close(); $('q').blur(); go(); }
+function suggest() {
+  const text = $('q').value.trim();
+  close();
+  if (text.length < 2 || !all.length) return;
+  const names = new Map();
+  for (const { company: c, matched } of search(all, text)) {
+    const item = names.get(c.name) || { states: new Set(), old: matched === 'old name' ? c.old_name : '' };
+    item.states.add(c.state); names.set(c.name, item);
+    if (names.size > 8) { names.delete(c.name); break; }
+  }
+  $('suggest').replaceChildren(...[...names].map(([name, item], i) => {
+    const li = el('li', name);
+    li.id = 'option' + i; li.dataset.name = name; li.setAttribute('role', 'option');
+    li.append(el('small', (item.old ? 'Old name: ' + item.old + '. ' : '') + [...item.states].join(', ')));
+    li.onmousedown = e => e.preventDefault();
+    li.onclick = () => choose(name);
+    return li;
+  }));
+  if (!names.size) $('suggest').append(el('li', 'No company found. Check the spelling.', 'soft'));
+  $('suggest').hidden = false; $('q').setAttribute('aria-expanded', 'true');
+}
+$('q').oninput = suggest;
+$('q').onblur = close;
+$('q').onkeydown = e => {
+  const options = [...$('suggest').querySelectorAll('[role=option]')];
+  if (e.key === 'Escape' && !$('suggest').hidden) { e.preventDefault(); close(); }
+  if ($('suggest').hidden || !options.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    picked = e.key === 'ArrowDown' ? (picked + 1) % options.length : (picked <= 0 ? options.length : picked) - 1;
+    options.forEach((o, i) => o.setAttribute('aria-selected', i === picked));
+    $('q').setAttribute('aria-activedescendant', options[picked].id);
+    options[picked].scrollIntoView({ block: 'nearest' });
+  }
+  if (e.key === 'Enter' && picked >= 0) { e.preventDefault(); choose(options[picked].dataset.name); }
+};
+$('form').onsubmit = e => { e.preventDefault(); close(); if ($('q').value.trim()) go(); else $('q').focus(); };
+$('state').onchange = $('status').onchange = $('group').onchange = go;
+window.onhashchange = () => { close(); show(); };
+
+const ready = () => { $('splash').classList.add('gone'); if (!location.hash) $('q').focus(); };
+setTimeout(ready, 2000);
+$('splash').onclick = ready;
+
+fetch('companies.csv').then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => {
+  all = parseCSV(t);
+  $('status').append(...[...new Set(all.map(c => c.status))].sort().map(v => new Option(v)));
+  show();
+}).catch(() => { const p = $('home').querySelector('p'); p.setAttribute('role', 'alert');
+  p.textContent = location.protocol === 'file:' ? 'Search cannot load when this file is double-clicked. In VS Code, right-click index.html and choose Open with Live Server.' : 'The company list could not be loaded. Check that search.js and companies.csv are next to this page.';
+  $('loaded').textContent = 'The company list could not be loaded.'; $('splash').classList.add('gone'); $('results').hidden = false; $('count').textContent = 'The company list could not be loaded. Please refresh the page.'; });
+show();
+</script><script src="i18n.js"></script><script src="names.js"></script>
+</body></html>
